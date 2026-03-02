@@ -293,4 +293,20 @@ class EmailIntegrationService
 
         return $connectedEmail->daily_sent_count < $maxPerDay;
     }
+
+    /**
+     * Send email using the appropriate provider implementation
+     */
+    public function sendViaProvider(ConnectedEmail $connectedEmail, string $to, string $subject, string $body, ?string $replyTo = null): bool
+    {
+        if (!$this->canSend($connectedEmail)) {
+            return false;
+        }
+
+        return match ($connectedEmail->provider) {
+            'gmail' => $this->sendViaGmail($connectedEmail, $to, $subject, $body, $replyTo),
+            'outlook' => $this->sendViaOutlook($connectedEmail, $to, $subject, $body, $replyTo),
+            default => false,
+        };
+    }
 }

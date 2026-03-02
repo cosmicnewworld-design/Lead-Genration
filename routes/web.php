@@ -16,6 +16,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LeadController; // Import LeadController
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\AttachmentController;
+use App\Http\Controllers\ScraperController;
 use Illuminate\Support\Facades\Route;
 use App\Models\Tenant;
 use Illuminate\Support\Facades\DB;
@@ -77,6 +78,13 @@ Route::post('/capture/{tenant_slug}', [PublicLeadCaptureController::class, 'stor
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Scraper UI + action
+    Route::get('/scraper', function () {
+        return view('scraper');
+    })->name('scraper.index');
+
+    Route::post('/scraper', [ScraperController::class, 'scrape'])->name('scrape.post');
 
     // Scoring Rules Resource Route
     Route::resource('scoring-rules', ScoringRuleController::class);

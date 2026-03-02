@@ -3,6 +3,7 @@
 namespace App\Listeners;
 
 use App\Events\LeadCreated;
+use App\Services\AutomationEngine;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
 
@@ -23,10 +24,6 @@ class ProcessLeadAutomation implements ShouldQueue
      */
     public function handle(LeadCreated $event): void
     {
-        $lead = $event->lead;
-
-        if($lead->source == 'facebook') {
-            $lead->update(['score' => 10]);
-        }
+        app(AutomationEngine::class)->runLeadCreated($event->lead);
     }
 }

@@ -37,8 +37,24 @@ class AutomationRuleController extends Controller
             'action_data' => 'nullable|json',
         ]);
 
-        $automationRule = new AutomationRule($validatedData);
-        $automationRule->tenant_id = auth()->user()->tenant_id; // Assuming tenant_id is on the user model
+        $actions = [
+            [
+                'type' => $validatedData['action_type'],
+                'data' => isset($validatedData['action_data'])
+                    ? json_decode($validatedData['action_data'], true)
+                    : [],
+            ],
+        ];
+
+        $automationRule = new AutomationRule([
+            'name' => $validatedData['name'],
+            'trigger_source' => $validatedData['trigger_source'],
+            'trigger_event' => $validatedData['trigger_event'],
+            'conditions' => [],
+            'actions' => $actions,
+            'tenant_id' => auth()->user()->tenant_id,
+        ]);
+
         $automationRule->save();
 
         return redirect()->route('automation-rules.index')->with('success', 'Automation rule created successfully.');
@@ -73,7 +89,22 @@ class AutomationRuleController extends Controller
             'action_data' => 'nullable|json',
         ]);
 
-        $automationRule->update($validatedData);
+        $actions = [
+            [
+                'type' => $validatedData['action_type'],
+                'data' => isset($validatedData['action_data'])
+                    ? json_decode($validatedData['action_data'], true)
+                    : [],
+            ],
+        ];
+
+        $automationRule->update([
+            'name' => $validatedData['name'],
+            'trigger_source' => $validatedData['trigger_source'],
+            'trigger_event' => $validatedData['trigger_event'],
+            'conditions' => [],
+            'actions' => $actions,
+        ]);
 
         return redirect()->route('automation-rules.index')->with('success', 'Automation rule updated successfully.');
     }

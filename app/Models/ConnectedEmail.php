@@ -37,4 +37,21 @@ class ConnectedEmail extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    public function isTokenExpired(): bool
+    {
+        if (!$this->token_expires_at) {
+            return false;
+        }
+
+        return $this->token_expires_at->isPast();
+    }
+
+    public function resetDailyCount(): void
+    {
+        $this->update([
+            'daily_sent_count' => 0,
+            'last_reset_date' => today(),
+        ]);
+    }
 }

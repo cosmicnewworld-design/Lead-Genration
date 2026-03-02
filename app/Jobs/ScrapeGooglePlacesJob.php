@@ -16,40 +16,40 @@ class ScrapeGooglePlacesJob implements ShouldQueue
 
     /**
      * The search query for Google Places.
-     *
-     * @var string
      */
-    protected $query;
+    protected string $query;
 
     /**
-     * Create a new job instance.
-     *
-     * @param string $query
-     * @return void
+     * Tenant ID for which leads will be created.
      */
-    public function __construct(string $query)
+    protected ?int $tenantId;
+
+    public function __construct(?int $tenantId, string $query)
     {
+        $this->tenantId = $tenantId;
         $this->query = $query;
     }
 
-    /**
-     * Execute the job.
-     *
-     * @param ScraperService $scraperService
-     * @return void
-     */
     public function handle(ScraperService $scraperService): void
     {
         try {
-            Log::info("Starting Google Places scrape for query: {$this->query}");
+            Log::info("Starting Google Places scrape", [
+                'tenant_id' => $this->tenantId,
+                'query' => $this->query,
+            ]);
 
-            $scraperService->searchPlaces($this->query);
+            $scraperService->searchPlaces($this->tenantId, $this->query);
 
-            Log::info("Successfully completed Google Places scrape for query: {$this->query}");
+            Log::info("Successfully completed Google Places scrape", [
+                'tenant_id' => $this->tenantId,
+                'query' => $this->query,
+            ]);
         } catch (\Exception $e) {
-            Log::error("Failed Google Places scrape for query: {$this->query}. Error: " . $e->getMessage());
-            // Optionally, you can re-throw the exception to have the job fail and be retried
-            // throw $e;
+            Log::error("Failed Google Places scrape", [
+                'tenant_id' => $this->tenantId,
+                'query' => $this->query,
+                'error' => $e->getMessage(),
+            ]);
         }
     }
 }
