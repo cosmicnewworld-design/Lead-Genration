@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lead Generation SaaS Demo</title>
+  <style>
+    :root { --bg:#0b1220; --card:#111a2e; --txt:#e6edf7; --muted:#9fb0d0; --accent:#6d5efc; --line:#223052; }
+    body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji"; background:linear-gradient(180deg,#0b1220,#070b14); color:var(--txt); }
+    header { padding:18px 16px; border-bottom:1px solid var(--line); background:rgba(17,26,46,0.7); position:sticky; top:0; backdrop-filter: blur(8px); }
+    .wrap { max-width:1200px; margin:0 auto; padding:16px; }
+    .grid { display:grid; grid-template-columns: 380px 1fr; gap:16px; align-items:start; }
+    @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+    .card { background:rgba(17,26,46,0.85); border:1px solid var(--line); border-radius:14px; padding:14px; }
+    h1 { margin:0 0 6px 0; font-size:18px; letter-spacing:0.2px; }
+    .sub { color:var(--muted); font-size:13px; margin:0; }
+    label { display:block; font-size:12px; color:var(--muted); margin:10px 0 6px; }
+    input { width:100%; box-sizing:border-box; padding:10px 10px; border-radius:10px; border:1px solid var(--line); background:#0b1220; color:var(--txt); outline:none; }
+    button, a.btn {
+      border:1px solid rgba(109,94,252,0.35);
+      background:rgba(109,94,252,0.15);
+      color:var(--txt);
+      padding:10px 12px;
+      border-radius:12px;
+      cursor:pointer;
+      font-weight:600;
+      font-size:13px;
+      text-decoration:none;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      margin:6px 6px 0 0;
+    }
+    button:hover, a.btn:hover { background:rgba(109,94,252,0.25); }
+    .btnRow { display:flex; flex-wrap:wrap; margin-top:10px; }
+    .fieldRow { display:flex; gap:10px; }
+    .fieldRow > div { flex:1; }
+    iframe { width:100%; height:720px; border:1px solid var(--line); border-radius:14px; background:#fff; }
+    .small { font-size:12px; color:var(--muted); margin-top:10px; line-height:1.35; }
+    code { background:#0b1220; padding:2px 6px; border:1px solid var(--line); border-radius:8px; color:#d7e3ff; }
+    .hr { height:1px; background:var(--line); margin:12px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Lead Generation SaaS - Demo Navigator</h1>
+      <p class="sub">
+        This file creates a simple navigation UI for your Laravel app routes using an iframe.
+        Start your app first, then set the base URL below.
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="grid">
+      <div class="card">
+        <label for="baseUrl">Base URL (where app is running)</label>
+        <input id="baseUrl" value="http://localhost:8080" placeholder="http://localhost:8080" />
+
+        <div class="btnRow">
+          <button type="button" onclick="setAndLoad('')">Open Home</button>
+          <button type="button" onclick="setAndLoad('/login')">Login</button>
+          <button type="button" onclick="setAndLoad('/dashboard')">Dashboard</button>
+          <button type="button" onclick="setAndLoad('/scraper')">Scraper</button>
+        </div>
+
+        <div class="hr"></div>
+
+        <h1 style="font-size:14px;margin:0 0 6px 0;">CRM</h1>
+        <div class="btnRow">
+          <button type="button" onclick="setAndLoad('/leads')">Leads</button>
+          <button type="button" onclick="setAndLoad('/leads/import')">Import CSV</button>
+          <button type="button" onclick="setAndLoad('/scoring-rules')">Scoring Rules</button>
+          <button type="button" onclick="setAndLoad('/automation-rules')">Automation Rules</button>
+          <button type="button" onclick="setAndLoad('/connected-emails')">Connected Emails</button>
+          <button type="button" onclick="setAndLoad('/billing')">Billing</button>
+        </div>
+
+        <div class="hr"></div>
+
+        <h1 style="font-size:14px;margin:0 0 6px 0;">Businesses</h1>
+        <div class="btnRow">
+          <button type="button" onclick="setAndLoad('/businesses')">Businesses</button>
+        </div>
+
+        <label for="businessId">Business ID (for outreach page)</label>
+        <input id="businessId" placeholder="e.g. 1" />
+        <div class="btnRow">
+          <button type="button" onclick="setAndLoad('/businesses/' + getId('businessId') + '/outreach', true)">Outreach</button>
+        </div>
+
+        <div class="hr"></div>
+
+        <h1 style="font-size:14px;margin:0 0 6px 0;">Campaigns</h1>
+        <div class="btnRow">
+          <button type="button" onclick="setAndLoad('/campaigns')">Campaigns</button>
+        </div>
+
+        <label for="campaignId">Campaign ID (for show page)</label>
+        <input id="campaignId" placeholder="e.g. 1" />
+        <div class="btnRow">
+          <button type="button" onclick="setAndLoad('/campaigns/' + getId('campaignId'), true)">Campaign Show</button>
+          <button type="button" onclick="setAndLoad('/campaigns/' + getId('campaignId') + '/steps/create', true)">Create Step</button>
+        </div>
+
+        <div class="hr"></div>
+
+        <h1 style="font-size:14px;margin:0 0 6px 0;">Settings (Lead Sources)</h1>
+        <div class="btnRow">
+          <button type="button" onclick="setAndLoad('/settings/lead-source-categories')">Categories</button>
+          <button type="button" onclick="setAndLoad('/settings/lead-sources')">Sources</button>
+        </div>
+
+        <div class="hr"></div>
+
+        <h1 style="font-size:14px;margin:0 0 6px 0;">Public Capture (Multi-tenant)</h1>
+        <div class="fieldRow">
+          <div>
+            <label for="tenantSlug">tenant_slug</label>
+            <input id="tenantSlug" placeholder="e.g. waymakers" />
+          </div>
+        </div>
+        <div class="btnRow">
+          <button type="button" onclick="setAndLoad('/capture/' + getId('tenantSlug'))">Open Capture</button>
+        </div>
+
+        <div class="small">
+          Tips:
+          <div style="margin-top:6px;">
+            1) App port default yahan <code>8080</code> assume kiya gaya hai (docker compose nginx mapping).
+          </div>
+          <div style="margin-top:6px;">
+            2) Call-to-Twilio aur Email (Resend) ke liye keys baad me set karna hoga.
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <label for="routeInfo">Currently Loaded</label>
+        <input id="routeInfo" value="/" readonly />
+        <div style="margin-top:10px;">
+          <iframe id="frame" title="App Frame" src=""></iframe>
+        </div>
+        <div class="small">
+          If iframe blank rahe, usually base URL galat hai ya X-Frame restrictions/reverse proxy path issue hai.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function getBase() {
+      const v = document.getElementById('baseUrl').value.trim();
+      return v.replace(/\/+$/, '');
+    }
+
+    function getId(id) {
+      const raw = (document.getElementById(id).value || '').trim();
+      if (!raw) return '';
+      return encodeURIComponent(raw);
+    }
+
+    function setAndLoad(path, warnIfMissing) {
+      let p = path;
+      if (warnIfMissing) {
+        // If any computed ID field is empty, prevent bad URLs.
+        if (p.includes('undefined') || p.includes('/'+''+'/')) {}
+      }
+
+      if (path === '') p = '/';
+
+      const base = getBase();
+      const url = base + p;
+      document.getElementById('routeInfo').value = p;
+      document.getElementById('frame').src = url;
+    }
+
+    // Start: open root
+    setAndLoad('/');
+  </script>
+</body>
+</html>
+

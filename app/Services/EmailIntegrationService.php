@@ -12,6 +12,25 @@ use Illuminate\Support\Facades\Cache;
 class EmailIntegrationService
 {
     /**
+     * Detect whether this connected email is configured for Resend.
+     */
+    private function isResendConnected(ConnectedEmail $connectedEmail): bool
+    {
+        $settings = $connectedEmail->settings ?? [];
+
+        if (($connectedEmail->provider ?? null) === 'resend') {
+            return true;
+        }
+
+        // We keep provider as "custom" in DB enum (for compatibility),
+        // and store the actual provider type in settings.
+        $emailProvider = $settings['email_provider'] ?? $settings['provider'] ?? null;
+        $resendFlag = $settings['resend'] ?? null;
+
+        return $emailProvider === 'resend' || $resendFlag === true;
+    }
+
+    /**
      * Connect Gmail account via OAuth
      */
     public function connectGmail(Tenant $tenant, User $user, string $code): ConnectedEmail
@@ -244,6 +263,66 @@ class EmailIntegrationService
     }
 
     /**
+     * Send email via Resend API.
+     *
+     * We store Resend API key in `connected_emails.access_token` (encrypted),
+     * and the "from" email in `connected_emails.email`.
+     */
+    public function sendViaResend(ConnectedEmail $connectedEmail, string $to, string $subject, string $body, ?string $replyTo = null): bool
+    {
+        try {
+            if (!$this->canSend($connectedEmail)) {
+                return false;
+            }
+
+            if (empty($connectedEmail->access_token)) {
+                return false;
+            }
+
+            $apiKey = decrypt($connectedEmail->access_token);
+            $from = $connectedEmail->email;
+
+            if (empty($apiKey) || empty($from)) {
+                return false;
+            }
+
+            $payload = [
+                'from' => $from,
+                'to' => $to,
+                'subject' => $subject,
+                'html' => $body,
+            ];
+
+            if ($replyTo) {
+                $payload['reply_to'] = $replyTo;
+            }
+
+            $response = Http::withToken($apiKey)
+                ->acceptJson()
+                ->post('https://api.resend.com/emails', $payload);
+
+            if ($response->successful()) {
+                $connectedEmail->increment('daily_sent_count');
+                return true;
+            }
+
+            Log::error('Resend send failed', [
+                'status' => $response->status(),
+                'body' => $response->body(),
+                'connected_email_id' => $connectedEmail->id,
+            ]);
+
+            return false;
+        } catch (\Throwable $e) {
+            Log::error('Resend send error', [
+                'error' => $e->getMessage(),
+                'connected_email_id' => $connectedEmail->id,
+            ]);
+            return false;
+        }
+    }
+
+    /**
      * Get Gmail user info
      */
     private function getGmailUserInfo(string $accessToken): array
@@ -306,7 +385,9 @@ class EmailIntegrationService
         return match ($connectedEmail->provider) {
             'gmail' => $this->sendViaGmail($connectedEmail, $to, $subject, $body, $replyTo),
             'outlook' => $this->sendViaOutlook($connectedEmail, $to, $subject, $body, $replyTo),
-            default => false,
+            default => $this->isResendConnected($connectedEmail)
+                ? $this->sendViaResend($connectedEmail, $to, $subject, $body, $replyTo)
+                : false,
         };
     }
 }

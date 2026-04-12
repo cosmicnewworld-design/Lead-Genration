@@ -3,14 +3,21 @@
 namespace App\Services;
 
 use App\Jobs\ScrapeGooglePlacesJob;
-use App\Models\Lead;
-use Illuminate\Support\Facades\Http;
+use App\Services\LeadSources\GooglePlacesAdapter;
+use App\Services\LeadSources\YelpAdapter;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 class ScraperService
 {
+    public function __construct(
+        private LeadIngestionService $leadIngestionService,
+        private GooglePlacesAdapter $googlePlacesAdapter,
+        private YelpAdapter $yelpAdapter
+    ) {
+    }
+
     /**
      * Validate the query and dispatch the scraping job.
      *
@@ -22,6 +29,8 @@ class ScraperService
     {
         $validator = Validator::make($data, [
             'query' => 'required|string|min:3|max:255',
+            'source' => 'nullable|string|in:google_places,yelp',
+            'location' => 'nullable|string|max:255',
             'tenant_id' => 'nullable|integer',
         ]);
 
@@ -32,65 +41,54 @@ class ScraperService
         $validated = $validator->validated();
 
         $tenantId = $validated['tenant_id'] ?? auth()->user()?->tenant_id;
+        $source = $validated['source'] ?? 'google_places';
+        $location = $validated['location'] ?? null;
 
-        ScrapeGooglePlacesJob::dispatch($tenantId, $validated['query']);
+        if ($source === 'yelp' && !$location) {
+            throw ValidationException::withMessages([
+                'location' => ['Location is required when source is Yelp.'],
+            ]);
+        }
+
+        ScrapeGooglePlacesJob::dispatch($tenantId, $validated['query'], $source, $location);
     }
 
     /**
      * Use Google Places Text Search API to find businesses and create leads.
      */
-    public function searchPlaces(?int $tenantId, string $query): void
+    /**
+     * @return array{created:int,updated:int,skipped:int}
+     */
+    public function searchPlaces(?int $tenantId, string $query, string $source = 'google_places', ?string $location = null): array
     {
         if (!$tenantId) {
             Log::warning('searchPlaces called without tenantId');
-            return;
+            return ['created' => 0, 'updated' => 0, 'skipped' => 0];
         }
 
-        $apiKey = config('services.google.places_key') ?? env('GOOGLE_PLACES_API_KEY');
-
-        if (!$apiKey) {
-            Log::warning('Google Places API key not configured.');
-            return;
-        }
-
-        $response = Http::get('https://maps.googleapis.com/maps/api/place/textsearch/json', [
+        $adapter = $this->resolveAdapter($source);
+        $params = [
             'query' => $query,
-            'key' => $apiKey,
+            'location' => $location,
+        ];
+
+        $results = $adapter->fetch($params);
+        $stats = $this->leadIngestionService->ingestFromAdapter($adapter, $tenantId, $results, $params);
+
+        Log::info('Lead scraping run completed', [
+            'tenant_id' => $tenantId,
+            'source' => $adapter->sourceKey(),
+            'query' => $query,
+            'location' => $location,
+            'stats' => $stats,
         ]);
 
-        if (!$response->successful()) {
-            Log::error('Google Places API request failed', [
-                'status' => $response->status(),
-                'body' => $response->body(),
-            ]);
-            return;
-        }
+        return $stats;
+    }
 
-        $results = $response->json('results', []);
-
-        foreach ($results as $place) {
-            $name = $place['name'] ?? null;
-            if (!$name) {
-                continue;
-            }
-
-            $address = $place['formatted_address'] ?? null;
-            $phone = null;
-            $email = null;
-
-            Lead::updateOrCreate(
-                [
-                    'tenant_id' => $tenantId,
-                    'name' => $name,
-                    'email' => $email,
-                ],
-                [
-                    'phone' => $phone,
-                    'status' => 'New',
-                    'source' => 'google_places:' . $query,
-                ]
-            );
-        }
+    private function resolveAdapter(string $source): GooglePlacesAdapter|YelpAdapter
+    {
+        return $source === 'yelp' ? $this->yelpAdapter : $this->googlePlacesAdapter;
     }
 
     public function findLinkedInProfile(string $name, ?string $companyName = null): ?string

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Laravel\Cashier\Http\Controllers\WebhookController as CashierWebhookController;
 
 class WebhookController extends CashierWebhookController
@@ -16,12 +17,27 @@ class WebhookController extends CashierWebhookController
     public function handleWebhook(Request $request)
     {
         $payload = json_decode($request->getContent(), true);
+        if (!is_array($payload) || empty($payload['type'])) {
+            $this->bumpMetric('invalid');
+            return response('Invalid webhook payload', 400);
+        }
+
+        // Replay guard for identical Stripe webhook payloads in short window.
+        $payloadHash = hash('sha256', (string) $request->getContent());
+        $idempotencyKey = sprintf('webhook:stripe:%s', $payloadHash);
+        if (!Cache::add($idempotencyKey, now()->toIso8601String(), now()->addMinutes(10))) {
+            $this->bumpMetric('duplicate');
+            return $this->successMethod();
+        }
+
         $method = 'handle' . \Illuminate\Support\Str::studly(str_replace('.', '_', $payload['type']));
 
         if (method_exists($this, $method)) {
+            $this->bumpMetric('processed');
             return $this->{$method}($payload);
         }
 
+        $this->bumpMetric('processed');
         return parent::handleWebhook($request);
     }
 
@@ -88,5 +104,12 @@ class WebhookController extends CashierWebhookController
         }
 
         return $this->successMethod();
+    }
+
+    private function bumpMetric(string $name): void
+    {
+        $key = "ops:metrics:webhook:stripe:{$name}";
+        Cache::add($key, 0, now()->addDay());
+        Cache::increment($key);
     }
 }

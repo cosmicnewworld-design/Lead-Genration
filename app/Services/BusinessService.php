@@ -52,7 +52,15 @@ class BusinessService
         $personalizedMessages = [];
 
         foreach ($leads as $lead) {
-            $personalizedMessage = $this->aiService->personalizeMessage($messageTemplate, $lead->scraped_data);
+            $enrichment = $lead->enrichment_data ?? [];
+
+            // Provide a consistent structure for personalization placeholders.
+            $personalizeData = array_merge($enrichment, [
+                'name' => $lead->name,
+                'company' => $lead->company ?? ($lead->custom_fields['company'] ?? null),
+            ]);
+
+            $personalizedMessage = $this->aiService->personalizeMessage($messageTemplate, $personalizeData);
             $personalizedMessages[] = ['body' => $personalizedMessage];
             
             Mail::to($lead->email)->send(new OutreachEmail($subject, $personalizedMessage));

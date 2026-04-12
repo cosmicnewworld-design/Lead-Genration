@@ -64,6 +64,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Used by AdminMiddleware (`Auth::user()->is_admin`).
+     */
+    public function getIsAdminAttribute(): bool
+    {
+        return $this->isAdmin();
+    }
+
+    /**
      * Check if the user has the 'manager' role.
      *
      * @return bool

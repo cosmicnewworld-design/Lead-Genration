@@ -5,8 +5,9 @@
             <div class="flex">
                 <!-- Logo -->
                 <div class="shrink-0 flex items-center">
-                    <a href="{{ route('dashboard') }}">
-                        <x-application-logo class="block h-9 w-auto fill-current text-gray-800" />
+                    <a href="{{ route('dashboard') }}" class="flex items-center gap-2">
+                        <x-application-logo class="block h-9 w-auto text-gray-800" />
+                        <span class="hidden md:inline text-xs font-semibold text-gray-600 tracking-wide">By Saurabh Mishra</span>
                     </a>
                 </div>
 
@@ -27,9 +28,19 @@
                     <x-nav-link :href="route('connected-emails.index')" :active="request()->routeIs('connected-emails.index')">
                         {{ __('Connected Emails') }}
                     </x-nav-link>
+                    @if(in_array(Auth::user()->role ?? '', ['admin', 'manager'], true))
+                        <x-nav-link :href="route('settings.channels')" :active="request()->routeIs('settings.channels')">
+                            {{ __('Channels') }}
+                        </x-nav-link>
+                    @endif
                     <x-nav-link :href="route('billing.index')" :active="request()->routeIs('billing.index')">
                         {{ __('Billing') }}
                     </x-nav-link>
+                    @if(in_array(Auth::user()->role ?? '', ['admin', 'manager'], true))
+                        <x-nav-link :href="route('audit-log.index')" :active="request()->routeIs('audit-log.index')">
+                            {{ __('Audit log') }}
+                        </x-nav-link>
+                    @endif
                 </div>
             </div>
 
@@ -97,9 +108,19 @@
             <x-responsive-nav-link :href="route('connected-emails.index')" :active="request()->routeIs('connected-emails.index')">
                 {{ __('Connected Emails') }}
             </x-responsive-nav-link>
+            @if(in_array(Auth::user()->role ?? '', ['admin', 'manager'], true))
+                <x-responsive-nav-link :href="route('settings.channels')" :active="request()->routeIs('settings.channels')">
+                    {{ __('Channels') }}
+                </x-responsive-nav-link>
+            @endif
             <x-responsive-nav-link :href="route('billing.index')" :active="request()->routeIs('billing.index')">
                 {{ __('Billing') }}
             </x-responsive-nav-link>
+            @if(in_array(Auth::user()->role ?? '', ['admin', 'manager'], true))
+                <x-responsive-nav-link :href="route('audit-log.index')" :active="request()->routeIs('audit-log.index')">
+                    {{ __('Audit log') }}
+                </x-responsive-nav-link>
+            @endif
         </div>
 
         <!-- Responsive Settings Options -->

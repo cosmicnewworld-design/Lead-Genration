@@ -15,6 +15,9 @@ class RecalculateLeadScores implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    public int $tries = 3;
+    public int $timeout = 300;
+
     protected $tenantId;
 
     /**
@@ -34,5 +37,10 @@ class RecalculateLeadScores implements ShouldQueue
             $scoringService->updateLeadScore($lead);
             $segmentationService->segmentLead($lead);
         });
+    }
+
+    public function backoff(): array
+    {
+        return [60, 300];
     }
 }

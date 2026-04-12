@@ -49,7 +49,7 @@
                                         {{ $rule->trigger_source }} - {{ $rule->trigger_event }}
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                        {{ $rule->action_type }}
+                                        {{ data_get($rule->actions, '0.type', 'N/A') }}
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                         <a href="{{ route('automation-rules.edit', $rule) }}" class="text-indigo-600 hover:text-indigo-900">Edit</a>

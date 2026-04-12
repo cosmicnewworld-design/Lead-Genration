@@ -28,6 +28,7 @@ return [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect' => env('GOOGLE_REDIRECT_URI'),
+        'places_key' => env('GOOGLE_PLACES_API_KEY'),
     ],
 
     'microsoft' => [
@@ -40,7 +41,13 @@ return [
         'token' => env('WHATSAPP_TOKEN'),
         'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
         'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),
+        'app_secret' => env('WHATSAPP_APP_SECRET'),
         'default_tenant_id' => env('WHATSAPP_DEFAULT_TENANT_ID'),
+    ],
+
+    'yelp' => [
+        'api_key' => env('YELP_API_KEY'),
+        'base_url' => env('YELP_BASE_URL', 'https://api.yelp.com/v3'),
     ],
 
 ];

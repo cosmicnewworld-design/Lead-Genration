@@ -19,6 +19,10 @@ class ConnectedEmailController extends Controller
     {
         $provider = $request->query('provider', 'gmail');
 
+        if ($provider === 'resend') {
+            return view('connected-emails.connect-resend');
+        }
+
         if ($provider === 'outlook') {
             $params = http_build_query([
                 'client_id' => config('services.microsoft.client_id'),
@@ -65,6 +69,36 @@ class ConnectedEmailController extends Controller
 
         return redirect()->route('connected-emails.index')
             ->with('success', 'Email account connected successfully.');
+    }
+
+    public function storeResend(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'api_key' => ['required', 'string', 'min:20'],
+            'from_email' => ['required', 'email'],
+        ]);
+
+        $tenant = Auth::user()->tenant;
+        $user = Auth::user();
+
+        $connectedEmail = ConnectedEmail::create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+            'email' => $validated['from_email'],
+            'provider' => 'custom',
+            'access_token' => encrypt($validated['api_key']),
+            'refresh_token' => null,
+            'token_expires_at' => null,
+            'is_active' => true,
+            'daily_sent_count' => 0,
+            'last_reset_date' => null,
+            'settings' => [
+                'email_provider' => 'resend',
+            ],
+        ]);
+
+        return redirect()->route('connected-emails.index')
+            ->with('success', 'Resend account connected successfully.');
     }
 
     public function destroy(ConnectedEmail $connectedEmail)

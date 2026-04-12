@@ -4,18 +4,32 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Lead;
+use App\Services\LeadService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Validator;
 
 class LeadController extends Controller
 {
+    public function __construct(
+        protected LeadService $leadService
+    ) {
+    }
+
     /**
      * Display a listing of leads
      */
     public function index(Request $request): JsonResponse
     {
-        $query = Lead::query();
+        $tenantId = $request->user()?->tenant_id;
+        if (!$tenantId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tenant context not found for authenticated user.',
+            ], 403);
+        }
+
+        $query = Lead::where('tenant_id', $tenantId);
 
         // Filter by status
         if ($request->has('status')) {
@@ -43,7 +57,8 @@ class LeadController extends Controller
         }
 
         // Pagination
-        $perPage = $request->get('per_page', 15);
+        $perPage = (int) $request->get('per_page', 15);
+        $perPage = max(1, min($perPage, 100));
         $leads = $query->paginate($perPage);
 
         return response()->json([
@@ -57,6 +72,14 @@ class LeadController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
+        $tenantId = $request->user()?->tenant_id;
+        if (!$tenantId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tenant context not found for authenticated user.',
+            ], 403);
+        }
+
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
@@ -74,7 +97,11 @@ class LeadController extends Controller
             ], 422);
         }
 
-        $lead = Lead::create($request->all());
+        $leadData = $validator->validated();
+        $leadData['tenant_id'] = $tenantId;
+        $leadData['status'] = $leadData['status'] ?? 'New';
+
+        $lead = Lead::create($leadData);
 
         return response()->json([
             'success' => true,
@@ -88,6 +115,13 @@ class LeadController extends Controller
      */
     public function show(Lead $lead): JsonResponse
     {
+        if ($lead->tenant_id !== request()->user()?->tenant_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Lead not found',
+            ], 404);
+        }
+
         return response()->json([
             'success' => true,
             'data' => $lead->load(['pipelineStage', 'assignedTo', 'tags']),
@@ -99,6 +133,13 @@ class LeadController extends Controller
      */
     public function update(Request $request, Lead $lead): JsonResponse
     {
+        if ($lead->tenant_id !== $request->user()?->tenant_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Lead not found',
+            ], 404);
+        }
+
         $validator = Validator::make($request->all(), [
             'name' => 'sometimes|string|max:255',
             'email' => 'sometimes|email|max:255',
@@ -118,7 +159,7 @@ class LeadController extends Controller
             ], 422);
         }
 
-        $lead->update($request->all());
+        $lead->update($validator->validated());
 
         return response()->json([
             'success' => true,
@@ -132,7 +173,14 @@ class LeadController extends Controller
      */
     public function destroy(Lead $lead): JsonResponse
     {
-        $lead->delete();
+        if ($lead->tenant_id !== request()->user()?->tenant_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Lead not found',
+            ], 404);
+        }
+
+        $this->leadService->deleteLead($lead, ['via' => 'api_v1']);
 
         return response()->json([
             'success' => true,

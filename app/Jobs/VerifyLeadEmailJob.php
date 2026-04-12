@@ -15,6 +15,9 @@ class VerifyLeadEmailJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    public int $tries = 3;
+    public int $timeout = 60;
+
     protected $lead;
 
     /**
@@ -51,5 +54,10 @@ class VerifyLeadEmailJob implements ShouldQueue
         } catch (\Exception $e) {
             Log::error("Email verification failed for lead: {$this->lead->id}. Error: " . $e->getMessage());
         }
+    }
+
+    public function backoff(): array
+    {
+        return [30, 120, 300];
     }
 }

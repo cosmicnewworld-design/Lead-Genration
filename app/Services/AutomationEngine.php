@@ -49,25 +49,49 @@ class AutomationEngine
 
     protected function handleSendEmail(Lead $lead, array $data): void
     {
+        // Avoid sending to empty/invalid emails (scrapers may not always find email).
+        if (empty($lead->email) || !filter_var($lead->email, FILTER_VALIDATE_EMAIL)) {
+            return;
+        }
+
+        // Enforce suppression / unsubscribe safety.
+        if ($lead->do_not_contact || $lead->unsubscribed_at || $lead->bounced_at) {
+            return;
+        }
+
         $subject = $data['subject'] ?? 'Welcome';
         $body = $data['body'] ?? 'Thank you for your interest.';
 
         /** @var ConnectedEmail|null $connectedEmail */
-        $connectedEmail = ConnectedEmail::where('tenant_id', $lead->tenant_id)
+        $connectedEmails = ConnectedEmail::where('tenant_id', $lead->tenant_id)
             ->where('is_active', true)
             ->orderBy('id')
-            ->first();
+            ->get();
+
+        // Prefer Resend-connected account if present.
+        $connectedEmail = $connectedEmails->firstWhere(function (ConnectedEmail $email) {
+            $settings = $email->settings ?? [];
+            return ($settings['email_provider'] ?? $settings['provider'] ?? null) === 'resend';
+        }) ?? $connectedEmails->first();
 
         if (!$connectedEmail) {
             return;
         }
 
-        app(EmailIntegrationService::class)->sendViaProvider(
+        $sent = app(EmailIntegrationService::class)->sendViaProvider(
             $connectedEmail,
             $lead->email,
             $subject,
             $body
         );
+
+        if ($sent) {
+            $lead->update([
+                'status' => 'Contacted',
+                'last_contacted_at' => now(),
+                'last_email_status' => 'sent',
+            ]);
+        }
     }
 
     protected function handleAddTag(Lead $lead, array $data): void

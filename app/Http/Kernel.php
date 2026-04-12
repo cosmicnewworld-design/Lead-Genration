@@ -59,6 +59,7 @@ class Kernel extends HttpKernel
         'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'plan.limit' => \App\Http\Middleware\EnsureTenantHasSufficientResources::class,
+        'subscription.active' => \App\Http\Middleware\EnsureActiveSubscription::class,
         'role' => \App\Http\Middleware\CheckRole::class, // Add this line
     ];
 }

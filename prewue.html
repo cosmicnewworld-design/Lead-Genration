@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Srijan Engine - Public Frontend Preview</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --bg2:#111a33;
+      --card:#121d39;
+      --text:#e9f0ff;
+      --muted:#9fb1d9;
+      --line:#2a3b68;
+      --brand:#6f7dff;
+      --brand2:#31d0ff;
+      --ok:#2bcf94;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(1100px 500px at 10% -5%, #1d2f63 0%, transparent 60%),
+        radial-gradient(1000px 500px at 90% 0%, #0e5778 0%, transparent 55%),
+        linear-gradient(180deg,var(--bg),#070b16);
+    }
+    .container{max-width:1140px;margin:0 auto;padding:0 20px}
+    .nav{
+      display:flex;justify-content:space-between;align-items:center;
+      padding:18px 0;position:sticky;top:0;background:rgba(11,16,32,.65);backdrop-filter:blur(8px);z-index:30;border-bottom:1px solid rgba(255,255,255,.06)
+    }
+    .nav-left{display:flex;align-items:center;gap:10px}
+    .brand-stack{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+    .header-logo{
+      width:118px;
+      height:118px;
+      border-radius:10px;
+      border:1px solid rgba(138,170,255,.4);
+      box-shadow:0 8px 22px rgba(0,0,0,.35);
+      object-fit:contain;
+      object-position:center;
+      background:#0a1228;
+      padding:4px;
+    }
+    .tagline{
+      margin:0;
+      font-size:11px;
+      letter-spacing:.2px;
+      color:#9fb1d9;
+      text-transform:uppercase;
+    }
+    .nav a{color:var(--muted);text-decoration:none;margin-left:18px;font-size:14px}
+    .btn{
+      display:inline-block;padding:11px 16px;border-radius:12px;font-weight:700;text-decoration:none;border:1px solid transparent
+    }
+    .btn.primary{background:linear-gradient(90deg,var(--brand),var(--brand2));color:#06142d}
+    .btn.ghost{border-color:#415693;color:var(--text)}
+    .hero{padding:72px 0 42px;display:grid;grid-template-columns:1.05fr .95fr;gap:26px;align-items:center}
+    .badge{display:inline-block;border:1px solid #3f4f86;padding:6px 10px;border-radius:999px;color:#b5c2e8;font-size:12px}
+    h1{margin:14px 0 14px;font-size:48px;line-height:1.1}
+    .muted{color:var(--muted)}
+    .cta{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap}
+    .panel{
+      background:linear-gradient(180deg,rgba(18,29,57,.95),rgba(11,17,36,.95));
+      border:1px solid var(--line);border-radius:16px;padding:16px
+    }
+    .kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+    .kpi .item{background:#0d1732;border:1px solid #243a72;border-radius:12px;padding:12px}
+    .kpi .v{font-size:22px;font-weight:800}
+    .section{padding:46px 0}
+    .title{font-size:30px;margin:0 0 10px}
+    .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+    .card h3{margin:4px 0 8px}
+    .pricing{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .price{font-size:34px;font-weight:800}
+    .price span{font-size:14px;color:var(--muted);font-weight:500}
+    ul{padding-left:18px;color:#c9d7fb}
+    li{margin:7px 0}
+    .highlight{border-color:#5871bf;box-shadow:0 0 0 1px rgba(100,133,235,.25) inset}
+    .testi{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+    .quote{font-size:15px;line-height:1.6}
+    .footer{padding:26px 0 44px;color:#93a6d3;border-top:1px solid rgba(255,255,255,.08);margin-top:12px}
+    .bar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .about-wrap{display:grid;grid-template-columns:300px 1fr;gap:24px;align-items:center}
+    .dev-photo{
+      width:260px;
+      height:260px;
+      border-radius:50%;
+      object-fit:cover;
+      object-position:center 22%;
+      border:4px solid #4c63a8;
+      box-shadow:0 10px 28px rgba(0,0,0,.4);
+      background:#0e1833;
+    }
+    @media (max-width:960px){
+      .hero{grid-template-columns:1fr}
+      h1{font-size:38px}
+      .grid3,.pricing,.testi{grid-template-columns:1fr}
+      .about-wrap{grid-template-columns:1fr;text-align:center}
+      .dev-photo{margin:0 auto}
+      .header-logo{width:90px;height:90px}
+      .tagline{font-size:10px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container nav">
+    <div class="nav-left">
+      <div class="brand-stack">
+        <img
+          class="header-logo"
+          src="file:///C:/Users/LENOVO/.cursor/projects/g-Lead-Genration/assets/c__Users_LENOVO_AppData_Roaming_Cursor_User_workspaceStorage_5ba5d17c4715e48b895979f43a331bab_images_image-525a7051-8318-4f78-9e5d-e608221132eb.png"
+          alt="Srijan Engine Logo"
+        />
+        <p class="tagline">Smart CRM & Automation</p>
+      </div>
+    </div>
+    <div>
+      <a href="#features">Features</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#testimonials">Testimonials</a>
+      <a href="#about">About</a>
+      <a href="#" class="btn ghost">Login</a>
+      <a href="#" class="btn primary">Start Free</a>
+    </div>
+  </div>
+
+  <section class="container hero">
+    <div>
+      <span class="badge">Public Landing Page Preview</span>
+      <h1>Convert More Leads With AI-Powered CRM + Automation</h1>
+      <p class="muted">LeadFlow helps agencies and sales teams capture leads, score them automatically, launch campaigns, and track responses from one clean dashboard.</p>
+      <div class="cta">
+        <a href="#" class="btn primary">Get Started Free</a>
+        <a href="#" class="btn ghost">Book Demo</a>
+      </div>
+      <p class="muted" style="margin-top:12px">No credit card required • Setup in 10 minutes • Multi-tenant ready</p>
+    </div>
+    <div class="panel">
+      <h3 style="margin:6px 0">Live Growth Snapshot</h3>
+      <p class="muted" style="margin:0">How clients generally see performance after using the platform.</p>
+        <div class="kpi">
+        <div class="item"><div class="v">+42%</div><div class="muted">Lead Conversion</div></div>
+        <div class="item"><div class="v">3.1x</div><div class="muted">Reply Rate</div></div>
+        <div class="item"><div class="v">-58%</div><div class="muted">Manual Follow-up Time</div></div>
+        <div class="item"><div class="v" style="color:var(--ok)">99.9%</div><div class="muted">Uptime</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="about" class="container section">
+    <h2 class="title">About Us</h2>
+    <div class="card about-wrap">
+      <div>
+        <img
+          class="dev-photo"
+          src="file:///C:/Users/LENOVO/.cursor/projects/g-Lead-Genration/assets/c__Users_LENOVO_AppData_Roaming_Cursor_User_workspaceStorage_5ba5d17c4715e48b895979f43a331bab_images_image-8c27b346-a29f-440d-b68a-bb23a711b08b.png"
+          alt="Developer Saurabh Mishra"
+        />
+      </div>
+      <div>
+        <h3 style="margin:0 0 8px">Saurabh Mishra</h3>
+        <p class="muted" style="margin:0 0 10px">
+          Developer of <strong style="color:#dfe8ff">Srijan Engine</strong>, focused on building practical
+          lead-generation systems with clean UX, automation, and secure multi-tenant architecture.
+        </p>
+        <p class="muted" style="margin:0">
+          Our goal is simple: help businesses capture, qualify, and convert leads faster with a professional and scalable platform.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="container section">
+    <h2 class="title">Core Features</h2>
+    <p class="muted">Everything you need to run a modern lead-generation workflow.</p>
+    <div class="grid3">
+      <div class="card">
+        <h3>Smart Lead Capture</h3>
+        <p class="muted">Capture from forms, webhooks, imports, and map-based scraping with instant CRM sync.</p>
+      </div>
+      <div class="card">
+        <h3>Advanced Filtering</h3>
+        <p class="muted">Filter by status, source, score, assignee, stage, tags, and date range. Save presets in one click.</p>
+      </div>
+      <div class="card">
+        <h3>Campaign Automation</h3>
+        <p class="muted">Run automated outreach with trigger-based rules, lead scoring, and engagement tracking.</p>
+      </div>
+      <div class="card">
+        <h3>Billing + Subscriptions</h3>
+        <p class="muted">Plan-based access control with upgrade/downgrade and subscription enforcement.</p>
+      </div>
+      <div class="card">
+        <h3>Omnichannel Integrations</h3>
+        <p class="muted">Email providers, WhatsApp webhooks, Twilio calling, and external API integrations.</p>
+      </div>
+      <div class="card">
+        <h3>Multi-Tenant Security</h3>
+        <p class="muted">Tenant-isolated data model, scoped APIs, and webhook signature validation.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" class="container section">
+    <h2 class="title">Simple Pricing</h2>
+    <p class="muted">Choose the plan based on your team and lead volume.</p>
+    <div class="pricing">
+      <div class="card">
+        <h3>Starter</h3>
+        <div class="price">$29 <span>/month</span></div>
+        <ul>
+          <li>Up to 2,000 leads</li>
+          <li>Basic automation</li>
+          <li>Email integrations</li>
+          <li>1 workspace</li>
+        </ul>
+        <a href="#" class="btn ghost">Choose Starter</a>
+      </div>
+      <div class="card highlight">
+        <h3>Growth</h3>
+        <div class="price">$79 <span>/month</span></div>
+        <ul>
+          <li>Up to 15,000 leads</li>
+          <li>Advanced filters + saved segments</li>
+          <li>WhatsApp + VoIP workflows</li>
+          <li>Priority support</li>
+        </ul>
+        <a href="#" class="btn primary">Choose Growth</a>
+      </div>
+      <div class="card">
+        <h3>Enterprise</h3>
+        <div class="price">Custom</div>
+        <ul>
+          <li>Unlimited leads</li>
+          <li>Custom integrations</li>
+          <li>Dedicated success manager</li>
+          <li>SLA + compliance support</li>
+        </ul>
+        <a href="#" class="btn ghost">Contact Sales</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="testimonials" class="container section">
+    <h2 class="title">What Users Say</h2>
+    <div class="testi">
+      <div class="card quote">"Humne 2 hafton me follow-up process automate kiya aur sales team ka response time half ho gaya."<br><br><strong>- Growth Agency Founder</strong></div>
+      <div class="card quote">"Saved filters and lead scoring ne hamare reps ko high-intent leads pe focus karna easy bana diya."<br><br><strong>- B2B Sales Manager</strong></div>
+    </div>
+  </section>
+
+  <footer class="container footer">
+    <div class="bar">
+      <div>Srijan Engine Preview • Public UI concept</div>
+      <div>Developed by Saurabh Mishra</div>
+    </div>
+  </footer>
+
+</body>
+</html>

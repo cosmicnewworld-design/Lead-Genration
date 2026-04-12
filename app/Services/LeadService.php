@@ -3,28 +3,40 @@
 namespace App\Services;
 
 use App\Models\Lead;
+use App\Models\PipelineStage;
 use App\Models\LeadSource;
+use App\Models\Tag;
+use App\Models\User;
 use App\Repositories\LeadRepository;
 use Illuminate\Support\Facades\Auth;
 
 class LeadService
 {
     protected $leadRepository;
+
     protected $scoringService;
 
-    public function __construct(LeadRepository $leadRepository, LeadScoringService $scoringService)
-    {
+    protected SecurityAuditLogger $securityAuditLogger;
+
+    public function __construct(
+        LeadRepository $leadRepository,
+        LeadScoringService $scoringService,
+        SecurityAuditLogger $securityAuditLogger
+    ) {
         $this->leadRepository = $leadRepository;
         $this->scoringService = $scoringService;
+        $this->securityAuditLogger = $securityAuditLogger;
     }
 
-    public function getAllLeads(string $searchTerm = null)
+    public function getAllLeads(array $filters = [])
     {
-        return $this->leadRepository->getAll($searchTerm);
+        return $this->leadRepository->getAll($filters);
     }
 
     public function getLeadCreationData(): array
     {
+        $tenantId = Auth::user()->tenant_id;
+
         return [
             'campaigns' => Auth::user()->tenant->campaigns()->get(),
             'leadSources' => LeadSource::where('tenant_id', Auth::user()->tenant_id)
@@ -34,6 +46,25 @@ class LeadService
                 ->orderBy('name')
                 ->get()
                 ->groupBy(fn ($s) => $s->category?->name ?? 'Uncategorized'),
+            'filterOptions' => [
+                'sources' => Lead::query()
+                    ->whereNotNull('source')
+                    ->where('source', '!=', '')
+                    ->distinct()
+                    ->orderBy('source')
+                    ->pluck('source'),
+                'users' => User::query()
+                    ->where('tenant_id', $tenantId)
+                    ->orderBy('name')
+                    ->get(['id', 'name']),
+                'stages' => PipelineStage::query()
+                    ->orderBy('order')
+                    ->orderBy('name')
+                    ->get(['id', 'name']),
+                'tags' => Tag::query()
+                    ->orderBy('name')
+                    ->get(['id', 'name']),
+            ],
         ];
     }
 
@@ -85,8 +116,12 @@ class LeadService
         return $updated;
     }
 
-    public function deleteLead(Lead $lead): void
+    public function deleteLead(Lead $lead, array $auditContext = []): void
     {
+        $this->securityAuditLogger->record('lead.deleted', $lead, array_merge([
+            'email' => $lead->email,
+            'name' => $lead->name,
+        ], $auditContext));
         $this->leadRepository->delete($lead);
     }
 }

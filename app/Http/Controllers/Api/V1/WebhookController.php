@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Events\LeadCreated;
 use App\Models\Lead;
 use App\Models\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
@@ -19,10 +21,22 @@ class WebhookController extends Controller
     {
         $providedSecret = $request->header('X-Webhook-Secret') ?? $request->query('secret');
         if (!$tenant->webhook_secret || !hash_equals((string) $tenant->webhook_secret, (string) $providedSecret)) {
+            $this->bumpMetric('unauthorized');
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthorized webhook request',
             ], 401);
+        }
+
+        // Replay guard: prevent duplicate webhook payload processing in short window.
+        $payloadHash = hash('sha256', (string) $request->getContent());
+        $idempotencyKey = sprintf('webhook:v1:%s:%s', $tenant->id, $payloadHash);
+        if (!Cache::add($idempotencyKey, now()->toIso8601String(), now()->addMinutes(10))) {
+            $this->bumpMetric('duplicate');
+            return response()->json([
+                'success' => true,
+                'message' => 'Duplicate webhook ignored',
+            ]);
         }
 
         $validator = Validator::make($request->all(), [
@@ -31,6 +45,7 @@ class WebhookController extends Controller
         ]);
 
         if ($validator->fails()) {
+            $this->bumpMetric('invalid');
             return response()->json([
                 'success' => false,
                 'errors' => $validator->errors(),
@@ -64,11 +79,13 @@ class WebhookController extends Controller
                     ]);
             }
 
+            $this->bumpMetric('processed');
             return response()->json([
                 'success' => true,
                 'message' => 'Webhook processed successfully',
             ]);
         } catch (\Exception $e) {
+            $this->bumpMetric('failed');
             Log::error('Webhook processing error', [
                 'error' => $e->getMessage(),
                 'event' => $event,
@@ -82,6 +99,13 @@ class WebhookController extends Controller
         }
     }
 
+    private function bumpMetric(string $name): void
+    {
+        $key = "ops:metrics:webhook:v1:{$name}";
+        Cache::add($key, 0, now()->addDay());
+        Cache::increment($key);
+    }
+
     /**
      * Handle lead.created event
      */
@@ -91,7 +115,7 @@ class WebhookController extends Controller
             ->where('slug', 'webhook')
             ->value('id');
 
-        Lead::create([
+        $lead = Lead::create([
             'tenant_id' => $tenant->id,
             'name' => $data['name'] ?? '',
             'email' => $data['email'] ?? '',
@@ -99,7 +123,10 @@ class WebhookController extends Controller
             'company' => $data['company'] ?? null,
             'source' => $data['source'] ?? 'webhook',
             'lead_source_id' => $webhookLeadSourceId,
+            'status' => 'New',
         ]);
+
+        event(new LeadCreated($lead));
     }
 
     /**
@@ -132,7 +159,7 @@ class WebhookController extends Controller
         if ($lead) {
             $lead->update([
                 'last_contacted_at' => now(),
-                'status' => 'replied',
+                'status' => 'Replied',
             ]);
         }
     }
