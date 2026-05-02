@@ -39,11 +39,20 @@ jobs:
           touch database/testing.sqlite
           php artisan key:generate
 
+      - name: Run preflight checks
+        run: php artisan app:preflight --minimal
+
       - name: Build frontend assets
         run: npm run build
 
       - name: Run migrations
         run: php artisan migrate --force
+
+      - name: Create test tenant
+        run: php artisan tinker --execute="App\Models\Tenant::factory()->create(['name' => 'Test Tenant', 'slug' => 'test-tenant'])"
+
+      - name: Run tenant migrations
+        run: php artisan tenants:migrate --force
 
       - name: Run tests
         run: php artisan test

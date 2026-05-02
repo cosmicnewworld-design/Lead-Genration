@@ -29,9 +29,14 @@ class WebhookController extends Controller
         }
 
         // Replay guard: prevent duplicate webhook payload processing in short window.
-        $payloadHash = hash('sha256', (string) $request->getContent());
-        $idempotencyKey = sprintf('webhook:v1:%s:%s', $tenant->id, $payloadHash);
-        if (!Cache::add($idempotencyKey, now()->toIso8601String(), now()->addMinutes(10))) {
+        $idempotencyKey = $request->header('Idempotency-Key');
+        if ($idempotencyKey) {
+            $cacheKey = sprintf('webhook:idempotency:%s:%s', $tenant->id, $idempotencyKey);
+        } else {
+            $payloadHash = hash('sha256', (string) $request->getContent());
+            $cacheKey = sprintf('webhook:v1:%s:%s', $tenant->id, $payloadHash);
+        }
+        if (!Cache::add($cacheKey, now()->toIso8601String(), now()->addMinutes(10))) {
             $this->bumpMetric('duplicate');
             return response()->json([
                 'success' => true,

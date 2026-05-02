@@ -95,6 +95,10 @@ class AppPreflightCommand extends Command
             return self::FAILURE;
         }
 
+        if (config('app.env') === 'production' && ! env('SENTRY_LARAVEL_DSN', env('SENTRY_DSN'))) {
+            $this->warn('Sentry DSN is not configured for production. Set SENTRY_LARAVEL_DSN to enable error monitoring.');
+        }
+
         $this->newLine();
         $this->info('Preflight passed. Configuration looks ready.');
         return self::SUCCESS;

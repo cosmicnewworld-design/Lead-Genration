@@ -18,7 +18,7 @@
         "spatie/laravel-activitylog": "^4.11",
         "spatie/laravel-multitenancy": "^3.2",
         "spatie/laravel-permission": "^6.24",
-        "stancl/tenancy": "^3.9"
+        "sentry/sentry-laravel": "^4.9",
     },
     "require-dev": {
         "fakerphp/faker": "^1.9.1",
@@ -74,6 +74,5 @@
     "minimum-stability": "stable",
     "prefer-stable": true,
     "suggest": {
-        "sentry/sentry-laravel": "Production APM + errors; config/sentry.php is ready — composer require sentry/sentry-laravel:^4.9 then set SENTRY_LARAVEL_DSN"
     }
 }

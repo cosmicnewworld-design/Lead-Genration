@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Lead;
+use App\Models\SecurityAuditLog;
 use App\Services\LeadService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -59,7 +60,7 @@ class LeadController extends Controller
         // Pagination
         $perPage = (int) $request->get('per_page', 15);
         $perPage = max(1, min($perPage, 100));
-        $leads = $query->paginate($perPage);
+        $leads = $query->with(['assignedTo', 'pipelineStage'])->paginate($perPage);
 
         return response()->json([
             'success' => true,
@@ -102,6 +103,18 @@ class LeadController extends Controller
         $leadData['status'] = $leadData['status'] ?? 'New';
 
         $lead = Lead::create($leadData);
+
+        // Audit log
+        SecurityAuditLog::create([
+            'tenant_id' => $tenantId,
+            'user_id' => $request->user()->id,
+            'action' => 'lead.created',
+            'subject_type' => 'lead',
+            'subject_id' => $lead->id,
+            'properties' => ['lead_data' => $leadData],
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
 
         return response()->json([
             'success' => true,
@@ -161,6 +174,18 @@ class LeadController extends Controller
 
         $lead->update($validator->validated());
 
+        // Audit log
+        SecurityAuditLog::create([
+            'tenant_id' => $request->user()->tenant_id,
+            'user_id' => $request->user()->id,
+            'action' => 'lead.updated',
+            'subject_type' => 'lead',
+            'subject_id' => $lead->id,
+            'properties' => ['updated_fields' => array_keys($validator->validated())],
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
         return response()->json([
             'success' => true,
             'data' => $lead,
@@ -180,7 +205,21 @@ class LeadController extends Controller
             ], 404);
         }
 
+        $this->authorize('delete', $lead);
+
         $this->leadService->deleteLead($lead, ['via' => 'api_v1']);
+
+        // Audit log
+        SecurityAuditLog::create([
+            'tenant_id' => request()->user()->tenant_id,
+            'user_id' => request()->user()->id,
+            'action' => 'lead.deleted',
+            'subject_type' => 'lead',
+            'subject_id' => $lead->id,
+            'properties' => ['lead_name' => $lead->name, 'lead_email' => $lead->email],
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+        ]);
 
         return response()->json([
             'success' => true,

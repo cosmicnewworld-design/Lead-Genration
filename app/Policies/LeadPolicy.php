@@ -55,7 +55,7 @@ class LeadPolicy
      */
     public function delete(User $user, Lead $lead)
     {
-        return $user->tenant_id === $lead->tenant_id;
+        return $user->tenant_id === $lead->tenant_id && in_array($user->role, ['admin', 'manager']);
     }
 
     /**

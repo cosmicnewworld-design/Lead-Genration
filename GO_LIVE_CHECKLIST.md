@@ -22,6 +22,8 @@ Is checklist ko **staging** pe pehle complete karo, phir **production** pe repea
 
 - [ ] Database create + credentials verify
 - [ ] `php artisan migrate --force` successful (production)
+- [ ] `backup:run` command tested and backup files verified
+- [ ] `backup:restore` command tested with a sample backup file
 - [ ] Backup strategy defined (daily automated backup + restore test once)
 - [ ] Optional: seed only on non-prod; production par seed policy clear
 
@@ -107,7 +109,8 @@ Is checklist ko **staging** pe pehle complete karo, phir **production** pe repea
 ## 10. Observability & Incidents
 
 - [ ] Application logs centralized (file / cloud logging)
-- [ ] Error tracking (Sentry etc.) optional but recommended
+- [ ] Error tracking (Sentry etc.) configured and validated
+- [ ] `SENTRY_LARAVEL_DSN` set in production env
 - [ ] On-call / owner contact for production incidents
 - [ ] Rollback plan: previous release tag + DB migration rollback policy
 

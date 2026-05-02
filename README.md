@@ -28,8 +28,36 @@ php artisan app:preflight
 
 This validates critical configuration keys for app, database, billing, calling, WhatsApp, and scraping integrations.
 
-### 2. Implemented Features
+### 1.1.1 Error Monitoring
 
+The project supports Sentry error monitoring. To enable it, set the following environment variables in production:
+
+```bash
+SENTRY_LARAVEL_DSN=https://examplePublicKey@o0.ingest.sentry.io/0
+SENTRY_ENVIRONMENT=production
+SENTRY_RELEASE=your-app-version
+SENTRY_TRACES_SAMPLE_RATE=0.1
+SENTRY_ENABLE_LOGS=true
+```
+
+Once configured, application errors and queue failures will be captured if the package is installed and `LOG_CHANNEL` includes `sentry`.
+
+### 1.2 Production Support Commands
+
+The project includes several operational commands to support deployment and compliance:
+
+```bash
+php artisan queue:health-check --threshold=25
+php artisan ops:metrics-report
+php artisan ops:scorecard
+php artisan backup:run
+    php artisan backup:restore {filename}
+    php artisan data:export {tenant} {user}
+    php artisan reports:attribution --tenant={tenant_id}
+    ```
+
+    - `backup:run` exports tenant data to JSON files under `storage/app/backups/`.
+    - `backup:restore` restores leads from a saved backup JSON file.
 #### Campaigns Management
 
 *   You can create, view, edit, and delete marketing campaigns.

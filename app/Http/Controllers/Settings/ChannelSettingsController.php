@@ -18,8 +18,9 @@ class ChannelSettingsController extends Controller
     {
         $this->authorize('viewChannelSettings', auth()->user()->tenant);
 
-        $credentials = auth()->user()->tenant->channelCredentials 
-            ?? TenantChannelCredential::create(['tenant_id' => auth()->user()->tenant_id]);
+        $credentials = TenantChannelCredential::firstOrCreate([
+            'tenant_id' => (string) auth()->user()->tenant_id,
+        ]);
 
         return view('settings.channels.index', [
             'credentials' => $credentials,
@@ -40,8 +41,9 @@ class ChannelSettingsController extends Controller
             'clear_twilio' => 'nullable|boolean',
         ]);
 
-        $credentials = auth()->user()->tenant->channelCredentials 
-            ?? TenantChannelCredential::create(['tenant_id' => auth()->user()->tenant_id]);
+        $credentials = TenantChannelCredential::firstOrCreate([
+            'tenant_id' => (string) auth()->user()->tenant_id,
+        ]);
 
         if ($request->boolean('clear_twilio')) {
             $credentials->clearTwilio();
@@ -79,8 +81,9 @@ class ChannelSettingsController extends Controller
     {
         $this->authorize('updateChannelSettings', auth()->user()->tenant);
 
-        $credentials = auth()->user()->tenant->channelCredentials
-            ?? TenantChannelCredential::create(['tenant_id' => auth()->user()->tenant_id]);
+        $credentials = TenantChannelCredential::firstOrCreate([
+            'tenant_id' => (string) auth()->user()->tenant_id,
+        ]);
 
         $request->validate([
             'whatsapp_phone_number_id' => [

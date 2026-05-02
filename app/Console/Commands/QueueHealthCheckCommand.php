@@ -2,9 +2,12 @@
 
 namespace App\Console\Commands;
 
+use App\Models\User;
+use App\Notifications\QueueHealthAlert;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 
 class QueueHealthCheckCommand extends Command
@@ -30,6 +33,12 @@ class QueueHealthCheckCommand extends Command
                 'failed_jobs_count' => $failedCount,
                 'threshold' => $threshold,
             ]);
+
+            // Send alert to admins
+            $admins = User::where('role', 'admin')->get();
+            if ($admins->isNotEmpty()) {
+                Notification::send($admins, new QueueHealthAlert($failedCount, $threshold));
+            }
 
             $this->error("Queue health degraded: failed jobs ({$failedCount}) > threshold ({$threshold})");
             return self::FAILURE;
