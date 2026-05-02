@@ -265,12 +265,12 @@ class BYOKWhatsAppIntegrationTest extends TestCase
     public function test_has_whatsapp_validation(): void
     {
         // Incomplete setup (missing phone_number_id)
-        $incomplete = TenantChannelCredential::create([
+        $credential = TenantChannelCredential::create([
             'tenant_id' => $this->tenant1->id,
             'whatsapp_access_token' => 'token_only',
         ]);
 
-        $this->assertFalse($incomplete->hasWhatsApp());
+        $this->assertFalse($credential->hasWhatsApp());
 
         // Complete setup
         $complete = TenantChannelCredential::create([
