@@ -20,6 +20,20 @@
                             <p><strong>Status:</strong> {{ $lead->status }}</p>
                             <p><strong>Source:</strong> {{ $lead->source->name ?? 'N/A' }}</p>
                             <p><strong>Created At:</strong> {{ $lead->created_at->format('M d, Y') }}</p>
+
+                            @php($lastCall = $lead->calls->sortByDesc('created_at')->first())
+                            <p class="mt-2">
+                                <strong>Last Call:</strong>
+                                {{ $lastCall ? $lastCall->status : 'N/A' }}
+                                @if($lastCall && $lastCall->duration_seconds)
+                                    ({{ $lastCall->duration_seconds }}s)
+                                @endif
+                            </p>
+                            @if($lastCall && $lastCall->twilio_sid)
+                                <p class="text-sm text-gray-600">
+                                    Twilio SID: {{ $lastCall->twilio_sid }}
+                                </p>
+                            @endif
                         </div>
                     </div>
 
@@ -27,6 +41,15 @@
                         <a href="{{ route('leads.edit', $lead) }}" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
                             Edit Lead
                         </a>
+
+                        <form action="{{ route('voip.click-to-call', $lead) }}" method="POST" class="inline-block ml-3">
+                            @csrf
+                            <button type="submit"
+                                class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded disabled:opacity-50"
+                                @if(empty($lead->phone)) disabled @endif>
+                                {{ __('Call via Twilio') }}
+                            </button>
+                        </form>
                     </div>
                 </div>
             </div>

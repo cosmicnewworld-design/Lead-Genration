@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Lead;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class AnalyticsController extends Controller
 {
@@ -14,7 +14,15 @@ class AnalyticsController extends Controller
 
     public function leadScoreDistribution()
     {
-        $scores = Lead::pluck('score')->toArray();
+        $tenantId = Auth::user()?->tenant_id;
+
+        if (!$tenantId) {
+            return response()->json([]);
+        }
+
+        $scores = Lead::where('tenant_id', $tenantId)
+            ->pluck('score')
+            ->toArray();
 
         $scoreDistribution = array_count_values($scores);
 

@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class ConnectedEmail extends Model
 {
-    use HasFactory;
+    use HasFactory, BelongsToTenant;
 
     protected $fillable = [
         'tenant_id',
@@ -36,5 +37,22 @@ class ConnectedEmail extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function isTokenExpired(): bool
+    {
+        if (!$this->token_expires_at) {
+            return false;
+        }
+
+        return $this->token_expires_at->isPast();
+    }
+
+    public function resetDailyCount(): void
+    {
+        $this->update([
+            'daily_sent_count' => 0,
+            'last_reset_date' => today(),
+        ]);
     }
 }

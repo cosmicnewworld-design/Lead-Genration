@@ -19,6 +19,8 @@ return [
     'central_domains' => [
         '127.0.0.1',
         'localhost',
+        'waymakers.co.in',
+        'app.waymakers.co.in',
         // Add your production domain here
         // 'saas.test'
     ],

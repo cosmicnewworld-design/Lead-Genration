@@ -26,6 +26,7 @@ class PublicLeadCaptureController extends Controller
             'job_title' => 'nullable|string|max:255',
         ]);
 
+        $validatedData['status'] = 'New';
         $lead = new Lead($validatedData);
         $lead->tenant_id = $tenant->id;
         $lead->save();

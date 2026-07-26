@@ -3,10 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\AutomationRule;
+use App\Services\SecurityAuditLogger;
 use Illuminate\Http\Request;
 
 class AutomationRuleController extends Controller
 {
+    public function __construct(
+        protected SecurityAuditLogger $securityAuditLogger
+    ) {
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -37,9 +43,22 @@ class AutomationRuleController extends Controller
             'action_data' => 'nullable|json',
         ]);
 
-        $automationRule = new AutomationRule($validatedData);
-        $automationRule->tenant_id = auth()->user()->tenant_id; // Assuming tenant_id is on the user model
+        $actions = $this->buildActions($validatedData['action_type'], $validatedData['action_data'] ?? null);
+
+        $automationRule = new AutomationRule([
+            'name' => $validatedData['name'],
+            'trigger_source' => $validatedData['trigger_source'],
+            'trigger_event' => $validatedData['trigger_event'],
+            'conditions' => [],
+            'actions' => $actions,
+            'tenant_id' => auth()->user()->tenant_id,
+        ]);
+
         $automationRule->save();
+
+        $this->securityAuditLogger->record('automation_rule.created', $automationRule, [
+            'name' => $automationRule->name,
+        ]);
 
         return redirect()->route('automation-rules.index')->with('success', 'Automation rule created successfully.');
     }
@@ -73,7 +92,19 @@ class AutomationRuleController extends Controller
             'action_data' => 'nullable|json',
         ]);
 
-        $automationRule->update($validatedData);
+        $actions = $this->buildActions($validatedData['action_type'], $validatedData['action_data'] ?? null);
+
+        $automationRule->update([
+            'name' => $validatedData['name'],
+            'trigger_source' => $validatedData['trigger_source'],
+            'trigger_event' => $validatedData['trigger_event'],
+            'conditions' => [],
+            'actions' => $actions,
+        ]);
+
+        $this->securityAuditLogger->record('automation_rule.updated', $automationRule, [
+            'name' => $automationRule->name,
+        ]);
 
         return redirect()->route('automation-rules.index')->with('success', 'Automation rule updated successfully.');
     }
@@ -83,8 +114,27 @@ class AutomationRuleController extends Controller
      */
     public function destroy(AutomationRule $automationRule)
     {
+        $this->securityAuditLogger->record('automation_rule.deleted', $automationRule, [
+            'name' => $automationRule->name,
+        ]);
         $automationRule->delete();
 
         return redirect()->route('automation-rules.index')->with('success', 'Automation rule deleted successfully.');
+    }
+
+    private function buildActions(string $actionType, ?string $actionDataJson): array
+    {
+        $decoded = [];
+        if (!empty($actionDataJson)) {
+            $maybeDecoded = json_decode($actionDataJson, true);
+            $decoded = is_array($maybeDecoded) ? $maybeDecoded : [];
+        }
+
+        return [
+            [
+                'type' => $actionType,
+                'data' => $decoded,
+            ],
+        ];
     }
 }

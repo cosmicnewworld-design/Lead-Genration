@@ -7,3 +7,4 @@ use Illuminate\Support\Facades\Route;
 Route::get('/test-tenant-route', function () {
     return 'This is a tenant route';
 });
+

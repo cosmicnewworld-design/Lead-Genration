@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use App\Models\Lead;
-use App\Models\Business;
 use App\Mail\OutreachEmail;
 use Illuminate\Support\Facades\Mail;
 use Carbon\Carbon;
@@ -32,9 +31,15 @@ class SendFollowUps extends Command
     {
         $this->info('Checking for leads to follow up with...');
 
-        $leads = Lead::with('business')
-            ->where('status', '!=', 'Replied')
-            ->where('status', '!=', 'Unsubscribed')
+        // Status is stored inconsistently across the project (sometimes lowercase like "replied").
+        // Use case-insensitive comparisons to prevent missed follow-ups.
+        $leads = Lead::query()
+            ->with('tenant')
+            ->whereRaw('LOWER(status) != ?', ['replied'])
+            ->whereRaw('LOWER(status) != ?', ['unsubscribed'])
+            ->where('do_not_contact', false)
+            ->whereNull('unsubscribed_at')
+            ->whereNull('bounced_at')
             ->where('follow_up_count', '<', 3)
             ->where(function ($query) {
                 $query->whereNull('last_follow_up_sent_at')
@@ -50,18 +55,19 @@ class SendFollowUps extends Command
         $this->info("Found {$leads->count()} leads to follow up with.");
 
         foreach ($leads as $lead) {
-            $email = data_get($lead->scraped_data, 'email') ?? data_get($lead->scraped_data, 'contact_info.email');
+            $email = $lead->email;
 
             if (!$email || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 $this->warn("Skipping lead {$lead->name} ({$lead->id}) - no valid email found.");
                 continue;
             }
 
-            $businessName = $lead->business->name ?? 'our team';
+            $businessName = $lead->tenant?->name ?? 'our team';
+            $companyName = $lead->company ?? ($lead->enrichment_data['company'] ?? null) ?? 'your company';
 
             $subject = 'Following up from ' . $businessName;
             
-            $message = "Hi {$lead->name},\n\nJust wanted to gently follow up on my previous message regarding your company, {$lead->company_name}.\n\nWe specialize in helping businesses like yours. Is this something you're interested in exploring?\n\nBest regards,\nThe {$businessName} Team";
+            $message = "Hi {$lead->name},\n\nJust wanted to gently follow up on my previous message regarding your company, {$companyName}.\n\nWe specialize in helping businesses like yours. Is this something you're interested in exploring?\n\nBest regards,\nThe {$businessName} Team";
 
             $this->info("Sending follow-up #" . ($lead->follow_up_count + 1) . " to: {$lead->name} at {$email}");
 
@@ -70,6 +76,8 @@ class SendFollowUps extends Command
             $lead->update([
                 'follow_up_count' => $lead->follow_up_count + 1,
                 'last_follow_up_sent_at' => Carbon::now(),
+                'status' => 'Contacted',
+                'last_email_status' => 'sent',
             ]);
         }
 

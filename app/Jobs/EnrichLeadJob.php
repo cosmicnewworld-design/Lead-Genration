@@ -14,6 +14,18 @@ class EnrichLeadJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    public int $tries = 3;
+
+    public int $timeout = 120;
+
+    /**
+     * @return list<int>
+     */
+    public function backoff(): array
+    {
+        return [30, 120, 300];
+    }
+
     public Lead $lead;
 
     /**
@@ -36,24 +48,40 @@ class EnrichLeadJob implements ShouldQueue
      */
     public function handle(ScraperService $scraperService): void
     {
-        // Find the lead's LinkedIn profile.
-        $linkedinProfile = $scraperService->findLinkedInProfile($this->lead->name, $this->lead->business->name);
+        $enrichment = $this->lead->enrichment_data ?? [];
+        $companyName = $this->lead->company;
+        $website = $this->lead->website;
+
+        // LinkedIn lookup
+        $linkedinProfile = $scraperService->findLinkedInProfile($this->lead->name, $companyName);
         if ($linkedinProfile) {
-            $this->lead->linkedin_url = $linkedinProfile;
+            $enrichment['linkedin_profile'] = $linkedinProfile;
         }
 
-        // Find and verify the lead's email address.
-        $email = $scraperService->findEmail($this->lead->name, parse_url($this->lead->business->website, PHP_URL_HOST));
-        if ($email && $scraperService->verifyEmail($email)) {
-            $this->lead->email = $email;
+        // Email guess + verify
+        if (empty($this->lead->email) && $website) {
+            $domain = parse_url((string) $website, PHP_URL_HOST) ?: null;
+            $email = $scraperService->findEmail($this->lead->name, $domain);
+            if ($email && $scraperService->verifyEmail($email)) {
+                $this->lead->email = $email;
+                $this->lead->email_verified_at = now();
+            }
         }
 
-        // Find the lead's social media links.
-        $socials = $scraperService->findSocials($this->lead->business->website);
-        if($socials) {
-            $this->lead->socials = $socials;
+        // Social links extraction
+        if ($website) {
+            $socials = $scraperService->findSocials((string) $website);
+            if (!empty($socials)) {
+                $enrichment['socials'] = $socials;
+            }
         }
 
+        $this->lead->enrichment_data = $enrichment;
         $this->lead->save();
+    }
+
+    public function backoff(): array
+    {
+        return [60, 180, 600];
     }
 }

@@ -26,6 +26,11 @@ class Kernel extends ConsoleKernel
     {
         // $schedule->command('inspire')->hourly();
         $schedule->command('lead:send-digest')->weekly()->mondays()->at('09:00');
+        $schedule->command('campaigns:send-health-digest')->weekly()->mondays()->at('09:15');
+        $schedule->command('campaigns:escalate-alerts')->everyThirtyMinutes();
+        $schedule->command('queue:health-check --threshold=25')->everyTenMinutes();
+        $schedule->command('ops:metrics-report')->hourly();
+        $schedule->command('ops:scorecard')->weekly()->mondays()->at('08:00');
     }
 
     /**

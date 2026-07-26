@@ -45,8 +45,8 @@
                         <div class="mb-4">
                             <label for="action_type" class="block text-sm font-medium text-gray-700">...then do this action.</label>
                             <select name="action_type" id="action_type" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
-                                <option value="send_email" {{ $automationRule->action_type == 'send_email' ? 'selected' : '' }}>Send Email</option>
-                                <option value="add_tag" {{ $automationRule->action_type == 'add_tag' ? 'selected' : '' }}>Add Tag</option>
+                                <option value="send_email" {{ data_get($automationRule->actions, '0.type') == 'send_email' ? 'selected' : '' }}>Send Email</option>
+                                <option value="add_tag" {{ data_get($automationRule->actions, '0.type') == 'add_tag' ? 'selected' : '' }}>Add Tag</option>
                                 <!-- Add other action types here -->
                             </select>
                         </div>
@@ -54,7 +54,7 @@
                         <!-- Action Data -->
                         <div class="mb-4">
                             <label for="action_data" class="block text-sm font-medium text-gray-700">Action Details (JSON)</label>
-                            <textarea name="action_data" id="action_data" rows="4" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">{{ old('action_data', $automationRule->action_data) }}</textarea>
+                            <textarea name="action_data" id="action_data" rows="4" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">{{ old('action_data', json_encode(data_get($automationRule->actions, '0.data', []), JSON_PRETTY_PRINT)) }}</textarea>
                             <p class="mt-2 text-sm text-gray-500">Provide action-specific data in JSON format. For example: {"subject":"Welcome Email","body":"Hello!"}</p>
                         </div>
 

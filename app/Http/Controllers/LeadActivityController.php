@@ -18,8 +18,13 @@ class LeadActivityController extends Controller
      */
     public function store(Request $request)
     {
+        $user = $request->user();
+        if (! $user || ! $user->tenant_id) {
+            return response()->json(['message' => 'Unauthenticated'], 401);
+        }
+
         $validator = Validator::make($request->all(), [
-            'lead_id' => 'required|exists:leads,id',
+            'lead_id' => 'required|integer',
             'activity_type' => 'required|string|max:255',
             'metadata' => 'nullable|json',
         ]);
@@ -29,6 +34,14 @@ class LeadActivityController extends Controller
         }
 
         $validatedData = $validator->validated();
+
+        $lead = Lead::where('id', $validatedData['lead_id'])
+            ->where('tenant_id', $user->tenant_id)
+            ->first();
+
+        if (! $lead) {
+            return response()->json(['message' => 'Lead not found'], 404);
+        }
 
         // The metadata field is expected to be a JSON string from the request.
         // We'll decode it before passing it to the create method,
@@ -40,10 +53,7 @@ class LeadActivityController extends Controller
         $activity = LeadActivity::create($validatedData);
 
         // After recording the activity, dispatch the job to recalculate the lead's score.
-        $lead = Lead::find($validatedData['lead_id']);
-        if ($lead) {
-            CalculateLeadScore::dispatch($lead);
-        }
+        CalculateLeadScore::dispatch($lead);
 
         return response()->json([
             'success' => true,

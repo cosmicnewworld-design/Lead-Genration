@@ -5,7 +5,8 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ config('app.name', 'Laravel') }}</title>
+        <title>{{ config('app.name', 'Srijan Engine') }}</title>
+        <link rel="icon" type="image/svg+xml" href='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="%2331d0ff"/><stop offset="1" stop-color="%236f7dff"/></linearGradient></defs><rect rx="12" width="64" height="64" fill="%230b1020"/><text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" fill="url(%23g)" font-family="Arial" font-size="28" font-weight="700">SE</text></svg>'>
 
         <!-- Fonts -->
         <link rel="stylesheet" href="https://fonts.bunny.net/css2?family=Nunito:wght@400;600;700&display=swap">
@@ -26,9 +27,13 @@
                 </header>
             @endif
 
-            <!-- Page Content -->
+            <!-- Page Content: x-app-layout uses $slot; @extends uses @section('content') -->
             <main>
-                {{ $slot }}
+                @hasSection('content')
+                    @yield('content')
+                @else
+                    {{ $slot }}
+                @endif
             </main>
         </div>
         @stack('scripts')

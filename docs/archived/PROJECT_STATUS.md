@@ -1,5 +1,8 @@
 # Project Status Report - Lead Generation SaaS
 
+> **Deprecated for planning:** This file is outdated (Firebase-centric, Feb 2026).  
+> Use **[`docs/PRODUCT_AUDIT_AND_ROADMAP.md`](docs/PRODUCT_AUDIT_AND_ROADMAP.md)** for current audit, % done, and roadmap.
+
 **Date**: February 17, 2026  
 **Status**: ✅ Code Cleaned + Firebase Integration Ready
 

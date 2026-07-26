@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Services\ScraperService;
 use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 
 class ScraperController extends Controller
@@ -20,18 +19,26 @@ class ScraperController extends Controller
      * Initiate a web scraping job for a given query.
      *
      * @param Request $request
-     * @return JsonResponse
+     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
      */
-    public function scrape(Request $request): JsonResponse
+    public function scrape(Request $request)
     {
         try {
             $this->scraperService->startScraping($request->all());
+
+            if (!$request->expectsJson()) {
+                return back()->with('status', 'Scraping job queued. Results will appear as leads after processing.');
+            }
 
             return response()->json([
                 'status' => 'success',
                 'message' => 'Scraping job has been queued successfully. The results will be processed in the background.'
             ], 202);
         } catch (ValidationException $e) {
+            if (!$request->expectsJson()) {
+                return back()->withErrors($e->errors())->withInput();
+            }
+
             return response()->json([
                 'status' => 'error',
                 'message' => 'Invalid input.',

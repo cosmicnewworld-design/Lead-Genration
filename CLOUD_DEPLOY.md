@@ -1,65 +1,83 @@
-# Cloud Deploy (PHP install included via Docker)
+# Cloud Deploy (Production Ready)
 
-Ye repo ab **Docker-ready** hai. Cloud par PHP/nginx/node install karne ki zarurat nahi—image ke andar sab aa jayega.
+Yeh project production deployment ke liye Docker-based flow ke saath ready hai.
+PHP/Composer/Node host machine par install karna zaruri nahi, sirf Docker chahiye.
 
-## Option A (recommended): Any cloud that supports Docker
+## Fastest Path (VM + Docker)
 
-### 1) APP_KEY set karo
+### 1) Server prerequisites
+- Docker Engine + Docker Compose plugin install karo
+- Port `8080` allow karo
+- Repo clone karo
 
-Laravel ko `APP_KEY` chahiye. Local machine par aap yeh generate karke cloud env me paste kar sakte ho:
+### 2) Production env file banao
+`.env.production.example` ko copy karke `.env.production` banao:
 
 ```bash
-php artisan key:generate --show
+cp .env.production.example .env.production
 ```
 
-Cloud provider me env var set karo:
-- `APP_KEY=base64:....`
-
-### 2) Environment variables (minimum)
-
+Then required values update karo:
 - `APP_URL`
-- `APP_KEY`
-- `DB_CONNECTION` (`pgsql` ya `mysql`)
-- `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`
-- `REDIS_HOST`, `REDIS_PORT` (optional but recommended)
-- Stripe/OAuth keys (agar billing/email use karna hai)
+- `APP_KEY` (real value)
+- `DB_PASSWORD` (strong password)
+- Billing keys as needed (Stripe/Razorpay)
+- Twilio keys (click-to-call): `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `TWILIO_WEBHOOK_TOKEN`
+- Email sending:
+  - `send_email` automation Resend ke through karega (connected emails UI me Resend API key add hota hai)
+  - Welcome/weekly digest type mails Laravel mail config ke through ja sakte hain (agar SMTP set nahi hai to configure karein)
 
-### 3) Build + Run
+`APP_KEY` generate karne ke options:
+- Existing server/app key use karo, ya
+- local PHP machine se `php artisan key:generate --show` run karo, ya
+- Docker container me temporary generate karke paste karo
 
-If you are running on a VM (Ubuntu/Debian):
+### 3) One-command deployment
+Linux/macOS:
 
 ```bash
-docker compose up -d --build
-docker compose exec app php artisan migrate --force
+chmod +x deploy-prod.sh
+./deploy-prod.sh
 ```
+
+Windows PowerShell:
+
+```powershell
+.\deploy-prod.ps1
+```
+
+Ye commands automatically:
+1. `.env.production` -> `.env` copy karte hain
+2. `docker-compose.prod.yml` se containers build/start karte hain
+3. migrations run karte hain
+4. Laravel caches warm karte hain
 
 App URL:
-- `http://SERVER_IP:8080` (compose me web port 8080 hai)
+- `https://waymakers.co.in` (best: reverse proxy ke through port 80/443)
+- For testing (without reverse proxy): `http://SERVER_IP:8080`
 
-## Option B: Traditional VPS (without Docker)
+## Files used in production flow
+- `docker-compose.prod.yml`
+- `deploy-prod.sh`
+- `deploy-prod.ps1`
+- `.env.production.example`
+- `docs/HOSTINGER_DAY1_DEPLOY.md` (copy-paste Day-1 runbook)
 
-Ubuntu 22.04/24.04 par yeh packages install karo:
-- Nginx
-- PHP 8.2/8.3 + extensions: `mbstring, xml, curl, zip, bcmath, intl, gd, pgsql/mysql, redis`
-- Composer
-- Node 20 (for `npm run build`)
-- Supervisor (queue workers)
+## Post-deploy recommendations
+- Reverse proxy (Nginx/Caddy/Cloudflare) ke through HTTPS enable karo
+- Queue worker + scheduler alag process/container me run karo
+- Backups for PostgreSQL and `.env.production`
 
-Then:
+## Hostinger quick start
 
-```bash
-composer install --no-dev
-npm ci && npm run build
-php artisan migrate --force
-php artisan config:cache && php artisan route:cache && php artisan view:cache
-```
+If you are deploying on Hostinger VPS, follow:
 
-## Queue + Scheduler (production)
+- `docs/HOSTINGER_DAY1_DEPLOY.md`
 
-- Queue worker:
-  - `php artisan queue:work --sleep=1 --tries=3`
-  - best with Supervisor
-
-- Scheduler:
-  - cron: `* * * * * php /path/to/artisan schedule:run >> /dev/null 2>&1`
+This includes exact commands for:
+- VPS hardening
+- Docker install
+- DNS checks for `waymakers.co.in` and `app.waymakers.co.in`
+- SSL via Caddy
+- post-deploy validation checklist
 
